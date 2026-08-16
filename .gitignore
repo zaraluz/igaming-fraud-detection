@@ -1,0 +1,31 @@
+# --- Dados gerados (Fase 1) ---
+# 100% reproduzível via RANDOM_SEED = 42 em data_generation/config.py
+# Não versionar: regenerar é 1 comando, versionar só infla o repo.
+/data/
+
+# --- Python ---
+__pycache__/
+*.pyc
+
+# --- dbt (Fase 2 / Fase 5) ---
+# target/ e logs/ são artefato de build, sempre regenerados por `dbt run`.
+# warehouse.duckdb é o banco local, regenerado a partir do Parquet.
+# .user.yml é telemetria interna do dbt, não config do projeto.
+# profiles.yml fica fora por precaução -- não é hábito versionar config
+# de conexão, mesmo sem token estático (OAuth U2M).
+processing/target/
+processing/logs/
+processing/warehouse.duckdb
+processing/.user.yml
+processing/profiles.yml
+
+# --- Logs na raiz ---
+/logs/
+
+# --- Ambiente virtual (por precaução, caso exista dentro da pasta) ---
+venv/
+.venv/
+
+# --- SO / editor ---
+.DS_Store
+.vscode/

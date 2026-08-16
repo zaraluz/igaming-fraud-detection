@@ -1,0 +1,34 @@
+{
+  "summary": {
+    "total_players": 1500,
+    "recall": 0.967,
+    "false_positive_rate": 0.0146,
+    "precision": 0.734,
+    "f1_score": 0.835
+  },
+  "confusion_matrix": {
+    "High Risk": {
+      "hedge_betting": 17,
+      "identity_fraud": 13,
+      "legitimate": 21,
+      "linked_accounts": 23,
+      "professionalized_botting": 5
+    },
+    "Low Risk": {
+      "hedge_betting": 0,
+      "identity_fraud": 0,
+      "legitimate": 1419,
+      "linked_accounts": 0,
+      "professionalized_botting": 2
+    }
+  },
+  "false_positive_count": 21,
+  "false_positive_flag_breakdown": {
+    "hedge_betting_rings": 8,
+    "hedge_betting_pattern": 7,
+    "botting_pattern": 4,
+    "cpf_mismatch": 2,
+    "ip_anomaly": 0,
+    "device_anomaly": 0
+  }
+}

@@ -1,0 +1,79 @@
+version: 2
+
+models:
+  - name: features_activity
+    description: Session, sportsbook-bet, and casino-round activity counts and ratios per player_id.
+
+  - name: features_financial
+    description: >
+      Deposit/withdrawal totals, sportsbook and casino stake/GGR
+      totals, and simplified deposit-to-first-activity timing proxies
+      per player_id.
+    columns:
+      - name: hours_first_deposit_to_first_bet
+        description: >
+          Simplified proxy, not a true deposit-to-bet match: hours
+          between the player's first deposit (of any kind) and the
+          earlier of their first sportsbook bet or first casino round.
+          Matching a specific deposit to the specific bet/round it
+          funded isn't possible from this data without inventing a
+          link that doesn't exist -- same "reconciliation, not
+          perfection" philosophy used for wallet balance in Phase 1
+          (generate_transactions.py).
+      - name: hours_first_deposit_to_first_withdrawal
+        description: >
+          Same simplified proxy as hours_first_deposit_to_first_bet,
+          applied to the player's first withdrawal instead of their
+          first bet/round.
+
+  - name: features_device
+    description: Device and IP diversity per player_id, including how often a player's sessions reuse their own registration device.
+    columns:
+      - name: ip_reuse_rate
+        description: >
+          Same pattern as device_reuse_rate, applied to ip_address
+          instead: proportion of a player's sessions whose ip_address
+          matches their own registration_ip.
+
+  - name: features_betting
+    description: >
+      Sportsbook behavior ratios per player_id, including the
+      actual_win_rate vs. avg_implied_probability comparison -- the
+      "beating the house" signal named directly in the Roobet job
+      description.
+
+  - name: features_casino
+    description: >
+      Casino behavior per player_id. casino_rtp_observed is the
+      player's raw, unweighted RTP (payout/stake) -- not weighted by
+      their own game_type mix. See the model's SQL for why that
+      weighting is deferred to Phase 3.
+
+  - name: features_compliance
+    description: CPF/bank-account mismatch rate and KYC/self-exclusion status per player_id.
+
+  - name: player_features
+    description: >
+      Final feature mart: one row per player, LEFT JOIN of stg_players
+      with all 6 feature groups above. Numeric metrics are COALESCEd
+      to 0 for players with no activity in that area (e.g. a player
+      with zero bets gets every features_betting metric as 0, not
+      null). is_fraud/fraud_type are ground truth, appended last, and
+      must never be used as a feature input by the detection layer.
+    columns:
+      - name: player_id
+        description: Unique player identifier -- one row per player.
+        tests:
+          - not_null
+          - unique
+
+      - name: fraud_type
+        description: >
+          Ground truth fraud pattern injected in Phase 1
+          (linked_accounts, hedge_betting, identity_fraud,
+          professionalized_botting), or null
+          for a legitimate player. Never used as a feature input.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['linked_accounts', 'hedge_betting', 'identity_fraud','professionalized_botting']
