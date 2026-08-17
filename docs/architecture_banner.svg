@@ -1,0 +1,168 @@
+<svg width="1600" height="500" viewBox="0 0 1600 500" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10131d"/>
+      <stop offset="100%" stop-color="#171c2b"/>
+    </linearGradient>
+    <radialGradient id="spot" cx="18%" cy="15%" r="65%">
+      <stop offset="0%" stop-color="#3776AB" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#3776AB" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="spot2" cx="85%" cy="90%" r="60%">
+      <stop offset="0%" stop-color="#FF3621" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#FF3621" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="34" height="34" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#ffffff" opacity="0.05"/>
+    </pattern>
+    <linearGradient id="belt" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%"   stop-color="#4A90D9"/>
+      <stop offset="20%"  stop-color="#FF8C42"/>
+      <stop offset="40%"  stop-color="#B565D8"/>
+      <stop offset="60%"  stop-color="#2DD4BF"/>
+      <stop offset="80%"  stop-color="#FF5C5C"/>
+      <stop offset="100%" stop-color="#F5C518"/>
+    </linearGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="500" fill="url(#bg)"/>
+  <rect width="1600" height="500" fill="url(#dots)"/>
+  <rect width="1600" height="500" fill="url(#spot)"/>
+  <rect width="1600" height="500" fill="url(#spot2)"/>
+
+  <!-- flow belt -->
+  <line x1="110" y1="420" x2="1490" y2="420" stroke="url(#belt)" stroke-width="4" stroke-linecap="round" opacity="0.85"/>
+  <g fill="#0d0f16" opacity="0.9">
+    <path d="M 318 414 L 330 420 L 318 426 Z" fill="#ffffff" opacity="0.35"/>
+    <path d="M 558 414 L 570 420 L 558 426 Z" fill="#ffffff" opacity="0.35"/>
+    <path d="M 798 414 L 810 420 L 798 426 Z" fill="#ffffff" opacity="0.35"/>
+    <path d="M 1038 414 L 1050 420 L 1038 426 Z" fill="#ffffff" opacity="0.35"/>
+    <path d="M 1278 414 L 1290 420 L 1278 426 Z" fill="#ffffff" opacity="0.35"/>
+  </g>
+
+  <!-- ============ STAGE 1: GENERATE (x=200) ============ -->
+  <g>
+    <line x1="200" y1="310" x2="200" y2="420" stroke="#4A90D9" stroke-width="2" opacity="0.55"/>
+    <circle cx="200" cy="420" r="6" fill="#4A90D9"/>
+    <rect x="105" y="105" width="190" height="215" rx="18" fill="#1b2132" stroke="#4A90D9" stroke-opacity="0.45" stroke-width="1.5"/>
+    <rect x="105" y="105" width="190" height="215" rx="18" fill="#4A90D9" opacity="0.04"/>
+    <text x="200" y="140" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" letter-spacing="3" fill="#4A90D9" opacity="0.75">PHASE 01</text>
+
+    <!-- icon: database cylinder -->
+    <g transform="translate(200,205)">
+      <ellipse cx="0" cy="-32" rx="34" ry="11" fill="#4A90D9" opacity="0.18" stroke="#4A90D9" stroke-width="2.2"/>
+      <path d="M -34 -32 L -34 20 A 34 11 0 0 0 34 20 L 34 -32" fill="#4A90D9" opacity="0.10" stroke="#4A90D9" stroke-width="2.2"/>
+      <ellipse cx="0" cy="20" rx="34" ry="11" fill="none" stroke="#4A90D9" stroke-width="2.2"/>
+      <ellipse cx="0" cy="-6" rx="34" ry="11" fill="none" stroke="#4A90D9" stroke-width="1.4" opacity="0.55"/>
+    </g>
+
+    <text x="200" y="290" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="21" font-weight="700" letter-spacing="2" fill="#e8ecf5">GENERATE</text>
+  </g>
+
+  <!-- ============ STAGE 2: TRANSFORM (x=440) ============ -->
+  <g>
+    <line x1="440" y1="310" x2="440" y2="420" stroke="#FF8C42" stroke-width="2" opacity="0.55"/>
+    <circle cx="440" cy="420" r="6" fill="#FF8C42"/>
+    <rect x="345" y="105" width="190" height="215" rx="18" fill="#1b2132" stroke="#FF8C42" stroke-opacity="0.45" stroke-width="1.5"/>
+    <rect x="345" y="105" width="190" height="215" rx="18" fill="#FF8C42" opacity="0.04"/>
+    <text x="440" y="140" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" letter-spacing="3" fill="#FF8C42" opacity="0.75">PHASE 02</text>
+
+    <!-- icon: medallion layers, bronze/silver/gold -->
+    <g transform="translate(440,205)">
+      <rect x="-38" y="16" width="76" height="16" rx="8" fill="#B87333" opacity="0.85"/>
+      <rect x="-30" y="-6" width="60" height="16" rx="8" fill="#C0C0C0" opacity="0.85"/>
+      <rect x="-20" y="-28" width="40" height="16" rx="8" fill="#D4AF37" opacity="0.9"/>
+    </g>
+
+    <text x="440" y="290" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="21" font-weight="700" letter-spacing="2" fill="#e8ecf5">TRANSFORM</text>
+  </g>
+
+  <!-- ============ STAGE 3: DETECT (x=680) ============ -->
+  <g>
+    <line x1="680" y1="310" x2="680" y2="420" stroke="#B565D8" stroke-width="2" opacity="0.55"/>
+    <circle cx="680" cy="420" r="6" fill="#B565D8"/>
+    <rect x="585" y="105" width="190" height="215" rx="18" fill="#1b2132" stroke="#B565D8" stroke-opacity="0.45" stroke-width="1.5"/>
+    <rect x="585" y="105" width="190" height="215" rx="18" fill="#B565D8" opacity="0.04"/>
+    <text x="680" y="140" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" letter-spacing="3" fill="#B565D8" opacity="0.75">PHASE 03</text>
+
+    <!-- icon: magnifying glass over data points -->
+    <g transform="translate(680,205)">
+      <circle cx="-14" cy="-24" r="3" fill="#B565D8" opacity="0.5"/>
+      <circle cx="18" cy="-30" r="2.4" fill="#B565D8" opacity="0.4"/>
+      <circle cx="-24" cy="6" r="2.4" fill="#B565D8" opacity="0.4"/>
+      <circle cx="22" cy="14" r="3" fill="#B565D8" opacity="0.5"/>
+      <circle cx="-2" cy="-4" r="24" fill="#B565D8" opacity="0.10" stroke="#B565D8" stroke-width="2.4"/>
+      <circle cx="-2" cy="-4" r="5" fill="#B565D8"/>
+      <line x1="16" y1="14" x2="34" y2="32" stroke="#B565D8" stroke-width="4.5" stroke-linecap="round"/>
+    </g>
+
+    <text x="680" y="290" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="21" font-weight="700" letter-spacing="2" fill="#e8ecf5">DETECT</text>
+  </g>
+
+  <!-- ============ STAGE 4: GRAPH (x=920) ============ -->
+  <g>
+    <line x1="920" y1="310" x2="920" y2="420" stroke="#2DD4BF" stroke-width="2" opacity="0.55"/>
+    <circle cx="920" cy="420" r="6" fill="#2DD4BF"/>
+    <rect x="825" y="105" width="190" height="215" rx="18" fill="#1b2132" stroke="#2DD4BF" stroke-opacity="0.45" stroke-width="1.5"/>
+    <rect x="825" y="105" width="190" height="215" rx="18" fill="#2DD4BF" opacity="0.04"/>
+    <text x="920" y="140" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" letter-spacing="3" fill="#2DD4BF" opacity="0.75">PHASE 04</text>
+
+    <!-- icon: network graph with a glowing hub node -->
+    <g transform="translate(920,205)">
+      <line x1="0" y1="-2" x2="-26" y2="-22" stroke="#2DD4BF" stroke-width="1.6" opacity="0.7"/>
+      <line x1="0" y1="-2" x2="26" y2="-20" stroke="#2DD4BF" stroke-width="1.6" opacity="0.7"/>
+      <line x1="0" y1="-2" x2="-24" y2="22" stroke="#2DD4BF" stroke-width="1.6" opacity="0.7"/>
+      <line x1="0" y1="-2" x2="22" y2="24" stroke="#2DD4BF" stroke-width="1.6" opacity="0.7"/>
+      <circle cx="0" cy="-2" r="13" fill="#2DD4BF" opacity="0.22" filter="url(#soft)"/>
+      <circle cx="0" cy="-2" r="8" fill="#2DD4BF"/>
+      <circle cx="-26" cy="-22" r="5" fill="none" stroke="#2DD4BF" stroke-width="2"/>
+      <circle cx="26" cy="-20" r="5" fill="none" stroke="#2DD4BF" stroke-width="2"/>
+      <circle cx="-24" cy="22" r="5" fill="none" stroke="#2DD4BF" stroke-width="2"/>
+      <circle cx="22" cy="24" r="5" fill="none" stroke="#2DD4BF" stroke-width="2"/>
+    </g>
+
+    <text x="920" y="290" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="21" font-weight="700" letter-spacing="2" fill="#e8ecf5">GRAPH</text>
+  </g>
+
+  <!-- ============ STAGE 5: CLOUD (x=1160) ============ -->
+  <g>
+    <line x1="1160" y1="310" x2="1160" y2="420" stroke="#FF5C5C" stroke-width="2" opacity="0.55"/>
+    <circle cx="1160" cy="420" r="6" fill="#FF5C5C"/>
+    <rect x="1065" y="105" width="190" height="215" rx="18" fill="#1b2132" stroke="#FF5C5C" stroke-opacity="0.45" stroke-width="1.5"/>
+    <rect x="1065" y="105" width="190" height="215" rx="18" fill="#FF5C5C" opacity="0.04"/>
+    <text x="1160" y="140" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" letter-spacing="3" fill="#FF5C5C" opacity="0.75">PHASE 05</text>
+
+    <!-- icon: cloud with lock -->
+    <g transform="translate(1160,200)">
+      <path d="M -34 14 A 18 18 0 0 1 -30 -20 A 22 22 0 0 1 12 -28 A 18 18 0 0 1 34 4 A 15 15 0 0 1 30 14 Z"
+            fill="#FF5C5C" opacity="0.14" stroke="#FF5C5C" stroke-width="2.2"/>
+      <rect x="-12" y="8" width="24" height="19" rx="4" fill="#0d0f16" stroke="#FF5C5C" stroke-width="2.2"/>
+      <path d="M -7 8 L -7 0 A 7 7 0 0 1 7 0 L 7 8" fill="none" stroke="#FF5C5C" stroke-width="2.2"/>
+      <circle cx="0" cy="16" r="2.2" fill="#FF5C5C"/>
+    </g>
+
+    <text x="1160" y="290" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="21" font-weight="700" letter-spacing="2" fill="#e8ecf5">CLOUD</text>
+  </g>
+
+  <!-- ============ STAGE 6: EVALUATE (x=1400) ============ -->
+  <g>
+    <line x1="1400" y1="310" x2="1400" y2="420" stroke="#F5C518" stroke-width="2" opacity="0.55"/>
+    <circle cx="1400" cy="420" r="6" fill="#F5C518"/>
+    <rect x="1305" y="105" width="190" height="215" rx="18" fill="#1b2132" stroke="#F5C518" stroke-opacity="0.45" stroke-width="1.5"/>
+    <rect x="1305" y="105" width="190" height="215" rx="18" fill="#F5C518" opacity="0.04"/>
+    <text x="1400" y="140" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" letter-spacing="3" fill="#F5C518" opacity="0.75">PHASE 06</text>
+
+    <!-- icon: shield with check -->
+    <g transform="translate(1400,205)">
+      <path d="M 0 -34 L 30 -22 L 30 4 C 30 24 16 36 0 42 C -16 36 -30 24 -30 4 L -30 -22 Z"
+            fill="#F5C518" opacity="0.12" stroke="#F5C518" stroke-width="2.2"/>
+      <path d="M -13 -2 L -3 10 L 15 -14" fill="none" stroke="#F5C518" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+
+    <text x="1400" y="290" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="21" font-weight="700" letter-spacing="2" fill="#e8ecf5">EVALUATE</text>
+  </g>
+
+</svg>
