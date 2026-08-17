@@ -1,34 +1,34 @@
-CREATE TABLE igaming_fraud_project.bronze.players AS
+CREATE OR REPLACE TABLE igaming_fraud_project.bronze.players AS
 SELECT * FROM read_files(
   '/Volumes/igaming_fraud_project/bronze/raw_parquet/players.parquet',
   format => 'parquet'
 );
 
-CREATE TABLE igaming_fraud_project.bronze.sessions AS
+CREATE OR REPLACE TABLE igaming_fraud_project.bronze.sessions AS
 SELECT * FROM read_files(
   '/Volumes/igaming_fraud_project/bronze/raw_parquet/sessions.parquet',
   format => 'parquet'
 );
 
-CREATE TABLE igaming_fraud_project.bronze.events AS
+CREATE OR REPLACE TABLE igaming_fraud_project.bronze.events AS
 SELECT * FROM read_files(
   '/Volumes/igaming_fraud_project/bronze/raw_parquet/events.parquet',
   format => 'parquet'
 );
 
-CREATE TABLE igaming_fraud_project.bronze.sportsbook_bets AS
+CREATE OR REPLACE TABLE igaming_fraud_project.bronze.sportsbook_bets AS
 SELECT * FROM read_files(
   '/Volumes/igaming_fraud_project/bronze/raw_parquet/sportsbook_bets.parquet',
   format => 'parquet'
 );
 
-CREATE TABLE igaming_fraud_project.bronze.casino_rounds AS
+CREATE OR REPLACE TABLE igaming_fraud_project.bronze.casino_rounds AS
 SELECT * FROM read_files(
   '/Volumes/igaming_fraud_project/bronze/raw_parquet/casino_rounds.parquet',
   format => 'parquet'
 );
 
-CREATE TABLE igaming_fraud_project.bronze.transactions AS
+CREATE OR REPLACE TABLE igaming_fraud_project.bronze.transactions AS
 SELECT * FROM read_files(
   '/Volumes/igaming_fraud_project/bronze/raw_parquet/transactions.parquet',
   format => 'parquet'

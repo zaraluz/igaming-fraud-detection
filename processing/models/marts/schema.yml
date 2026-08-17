@@ -45,9 +45,44 @@ models:
   - name: features_casino
     description: >
       Casino behavior per player_id. casino_rtp_observed is the
-      player's raw, unweighted RTP (payout/stake) -- not weighted by
-      their own game_type mix. See the model's SQL for why that
-      weighting is deferred to Phase 3.
+      player's raw, unweighted RTP (payout/stake) across ALL game
+      types -- not weighted by their own game_type mix, and not used
+      by any detection rule (see the model's SQL for why that
+      weighting is deferred). The live_casino_* columns are scoped
+      specifically to game_type = 'Live Casino' and back
+      flag_live_casino_advantage() (Phase 3/7) -- see column
+      descriptions below.
+    columns:
+      - name: total_live_casino_rounds
+        description: >
+          Count of the player's Live Casino rounds specifically (not
+          all casino game types). Used as the sample-size guard for
+          live_casino_win_rate and live_casino_stake_win_loss_ratio --
+          both are unreliable estimates below a minimum round count.
+      - name: live_casino_rtp_observed
+        description: >
+          Live-Casino-only version of casino_rtp_observed
+          (payout/stake ratio). NOT used by any detection rule --
+          proved statistically unstable at realistic round volumes
+          (dominated by the exponential payout-size distribution;
+          organic players ranged 0.30-1.99 by chance alone). Kept as
+          a feature for reference/comparison, superseded by
+          live_casino_win_rate for detection. See Notion Log de
+          decisões, "live_casino_advantage: a jornada completa".
+      - name: live_casino_win_rate
+        description: >
+          Proportion of the player's Live Casino rounds that won
+          (payout > 0). A Bernoulli proportion, not a payout-magnitude
+          ratio -- low variance at realistic round counts, unlike
+          live_casino_rtp_observed. Feeds the win-rate z-test in
+          flag_live_casino_advantage().
+      - name: live_casino_stake_win_loss_ratio
+        description: >
+          Average stake on won Live Casino rounds divided by average
+          stake on lost ones. Captures bet-spread behavior (betting
+          bigger specifically when an advantage is active) --
+          the second, correlated signal combined via AND with
+          live_casino_win_rate in flag_live_casino_advantage().
 
   - name: features_compliance
     description: CPF/bank-account mismatch rate and KYC/self-exclusion status per player_id.
@@ -71,9 +106,9 @@ models:
         description: >
           Ground truth fraud pattern injected in Phase 1
           (linked_accounts, hedge_betting, identity_fraud,
-          professionalized_botting), or null
+          professionalized_botting, live_casino_advantage), or null
           for a legitimate player. Never used as a feature input.
         tests:
           - accepted_values:
               arguments:
-                values: ['linked_accounts', 'hedge_betting', 'identity_fraud','professionalized_botting']
+                values: ['linked_accounts', 'hedge_betting', 'identity_fraud','professionalized_botting', 'live_casino_advantage']

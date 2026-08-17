@@ -60,7 +60,7 @@ def _select_fraud_players(players_df: pd.DataFrame) -> dict:
     for fraud_type in cfg.FRAUD_TYPES:
         type_player_ids = fraud_player_ids[fraud_type_assignment == fraud_type]
 
-        if fraud_type in ("identity_fraud", "professionalized_botting"):
+        if fraud_type in ("identity_fraud", "professionalized_botting", "live_casino_advantage"):
             rings_by_type[fraud_type] = [[pid] for pid in type_player_ids]
         else:
             i = 0
@@ -266,6 +266,90 @@ def _inject_identity_fraud(transactions_df: pd.DataFrame, rings: list[list[str]]
 
     return transactions_df
 
+def _resolve_advantaged_round(
+    stake: float, target_rtp: float, win_rate: float, stake_boost_on_win: float
+) -> tuple[float, float]:
+    """
+    Same win/loss mechanics as _resolve_round() (Phase 1), but with a
+    boosted win FREQUENCY (see config.py Part 21 for why frequency,
+    not payout magnitude). Additionally, on a WIN, stake itself is
+    boosted before computing payout -- models bet-spread behavior:
+    a real advantage player bets bigger specifically when they know
+    the edge is active, not uniformly across all rounds. A LOSS
+    leaves stake untouched -- the player wouldn't know to bet big on
+    a round they were going to lose.
+
+    Returns
+    -------
+    (stake used for this round, payout) -- stake is returned because
+    it may differ from the input on a win.
+    """
+    is_win = cfg.rng.random() < win_rate
+    if not is_win:
+        return stake, 0.0
+    boosted_stake = round(stake * stake_boost_on_win, 2)
+    average_multiplier = target_rtp / win_rate
+    multiplier = cfg.rng.exponential(scale=average_multiplier)
+    payout = round(boosted_stake * multiplier, 2)
+    return boosted_stake, payout
+
+def _inject_live_casino_advantage(
+    rounds_df: pd.DataFrame, rings: list[list[str]]
+) -> tuple[pd.DataFrame, set[str]]:
+    """
+    For each (single-member) ring, overwrite a fraction of the
+    player's own existing Live Casino rounds with a payout resolved
+    at a boosted win FREQUENCY (LIVE_CASINO_WIN_RATE_BOOST above
+    CASINO_WIN_RATE, targeting LIVE_CASINO_TARGET_RTP -- see config.py
+    Part 21) -- the observable symptom of both real-world mechanisms
+    this pattern covers (transmission-delay advantage play, or dealer
+    collusion favoring one player): winning more often than the
+    game's own mathematics should allow, and betting bigger
+    specifically on those wins (bet-spread behavior). provider and
+    played_at are left untouched, since this pattern is about
+    outcome and stake-on-win, not timing (unlike
+    professionalized_botting, which targets timing/stake entropy
+    directly).
+
+    A ring member with fewer than LIVE_CASINO_MIN_ROUNDS_TO_OVERWRITE
+    own Live Casino rounds is silently skipped -- injected_players
+    tracks who actually received the pattern, same "no ghost fraud"
+    principle as _inject_hedge_betting()/_inject_professionalized_botting().
+
+    Returns
+    -------
+    (modified COPY of rounds_df, set of player_ids actually injected)
+    """
+    rounds_df = rounds_df.copy()
+    injected_players: set[str] = set()
+    boosted_win_rate = cfg.CASINO_WIN_RATE + cfg.LIVE_CASINO_WIN_RATE_BOOST
+
+    for ring in rings:
+        player_id = ring[0]
+        player_round_idx = rounds_df.index[
+            (rounds_df["player_id"] == player_id) & (rounds_df["game_type"] == "Live Casino")
+        ]
+        if len(player_round_idx) < cfg.LIVE_CASINO_MIN_ROUNDS_TO_OVERWRITE:
+            continue
+
+        fraction = cfg.rng.uniform(*cfg.LIVE_CASINO_OVERWRITE_FRACTION_RANGE)
+        n_to_overwrite = max(int(len(player_round_idx) * fraction), cfg.LIVE_CASINO_MIN_ROUNDS_TO_OVERWRITE)
+        n_to_overwrite = min(n_to_overwrite, len(player_round_idx))
+        chosen_idx = cfg.rng.choice(player_round_idx, size=n_to_overwrite, replace=False)
+
+        for round_idx in chosen_idx:
+            stake = rounds_df.loc[round_idx, "stake"]
+            new_stake, payout = _resolve_advantaged_round(
+                stake, cfg.LIVE_CASINO_TARGET_RTP, boosted_win_rate, cfg.LIVE_CASINO_STAKE_BOOST_ON_WIN
+            )
+            rounds_df.loc[round_idx, "stake"] = new_stake
+            rounds_df.loc[round_idx, "payout"] = payout
+            rounds_df.loc[round_idx, "ggr"] = round(new_stake - payout, 2)
+
+        injected_players.add(player_id)
+
+    return rounds_df, injected_players
+
 # ---------------------------------------------------------------------
 # Main orchestrator
 # ---------------------------------------------------------------------
@@ -275,9 +359,10 @@ def inject_fraud(
     bets_df: pd.DataFrame,
     transactions_df: pd.DataFrame,
     events_df: pd.DataFrame,
-) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    rounds_df: pd.DataFrame,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """
-    Orchestrate fraud injection across all four base tables.
+    Orchestrate fraud injection across all five base tables.
 
     Selects which players participate in which fraud pattern, applies
     each pattern's mutation to the relevant table, and labels every
@@ -286,7 +371,7 @@ def inject_fraud(
 
     Returns
     -------
-    Modified copies of (players_df, sessions_df, bets_df, transactions_df).
+    Modified copies of (players_df, sessions_df, bets_df, transactions_df, rounds_df).
     """
     players_df = players_df.copy()
     rings_by_type = _select_fraud_players(players_df)
@@ -295,11 +380,12 @@ def inject_fraud(
     bets_df, hedge_betting_injected = _inject_hedge_betting(bets_df, events_df, rings_by_type["hedge_betting"])
     bets_df, botting_injected = _inject_professionalized_botting(bets_df, rings_by_type["professionalized_botting"])
     transactions_df = _inject_identity_fraud(transactions_df, rings_by_type["identity_fraud"])
+    rounds_df, live_casino_injected = _inject_live_casino_advantage(rounds_df, rings_by_type["live_casino_advantage"])
 
     for fraud_type, rings in rings_by_type.items():
         for ring in rings:
             ring_players = ring
-            if fraud_type == "hedge_betting":  
+            if fraud_type == "hedge_betting":
                  # Only label players whose forced bet actually landed --
                  # a ring member skipped for lack of bets never received
                  # the pattern, so labeling them fraud would be a false
@@ -307,6 +393,8 @@ def inject_fraud(
                  ring_players = [pid for pid in ring if pid in hedge_betting_injected]
             elif fraud_type == "professionalized_botting":
                 ring_players = [pid for pid in ring if pid in botting_injected]
+            elif fraud_type == "live_casino_advantage":
+                ring_players = [pid for pid in ring if pid in live_casino_injected]
             ring_mask = players_df["player_id"].isin(ring_players)
             players_df.loc[ring_mask, "is_fraud"] = True
             players_df.loc[ring_mask, "fraud_type"] = fraud_type
@@ -314,7 +402,7 @@ def inject_fraud(
     identity_fraud_players = [pid for ring in rings_by_type["identity_fraud"] for pid in ring]
     players_df.loc[players_df["player_id"].isin(identity_fraud_players), "is_self_excluded"] = True
 
-    return players_df, sessions_df, bets_df, transactions_df
+    return players_df, sessions_df, bets_df, transactions_df, rounds_df
 
 
 if __name__ == "__main__":
@@ -332,8 +420,8 @@ if __name__ == "__main__":
     rounds_df = generate_casino_rounds(sessions_df)
     transactions_df = generate_transactions(players_df, bets_df, rounds_df)
 
-    players_df, sessions_df, bets_df, transactions_df = inject_fraud(
-        players_df, sessions_df, bets_df, transactions_df, events_df
+    players_df, sessions_df, bets_df, transactions_df, rounds_df = inject_fraud(
+        players_df, sessions_df, bets_df, transactions_df, events_df, rounds_df
     )
 
     print("Fraud players by type:\n", players_df[players_df["is_fraud"]]["fraud_type"].value_counts(), "\n")
@@ -381,4 +469,16 @@ if __name__ == "__main__":
         "Identity fraud -- self-excluded rate:",
         players_df.loc[players_df["player_id"].isin(identity_ids), "is_self_excluded"].mean(),
         "(should be 1.0)"
+    )
+
+    # live_casino_advantage: injected rounds' RTP should sit well above
+    # the population's configured Live Casino RTP
+    live_casino_ids = players_df.loc[players_df["fraud_type"] == "live_casino_advantage", "player_id"]
+    live_casino_rounds = rounds_df[
+        rounds_df["player_id"].isin(live_casino_ids) & (rounds_df["game_type"] == "Live Casino")
+    ]
+    print(
+        "Live casino advantage -- RTP of injected rounds:",
+        live_casino_rounds["payout"].sum() / live_casino_rounds["stake"].sum(),
+        "| population Live Casino RTP:", cfg.RTP_BY_GAME_TYPE["Live Casino"]
     )

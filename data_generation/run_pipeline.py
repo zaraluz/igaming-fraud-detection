@@ -43,8 +43,8 @@ def run_pipeline() -> dict:
     rounds_df = generate_casino_rounds(sessions_df)
     transactions_df = generate_transactions(players_df, bets_df, rounds_df)
 
-    players_df, sessions_df, bets_df, transactions_df = inject_fraud(
-        players_df, sessions_df, bets_df, transactions_df, events_df
+    players_df, sessions_df, bets_df, transactions_df, rounds_df = inject_fraud(
+        players_df, sessions_df, bets_df, transactions_df, events_df, rounds_df
     )
 
     tables = {

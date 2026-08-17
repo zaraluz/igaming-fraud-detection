@@ -150,8 +150,8 @@ TRANSACTION_STATUS_WEIGHTS = [0.90, 0.05, 0.03, 0.02]  # confirmed, pending, rej
 # ---------------------------------------------------------------------
 # Fraud injection
 # ---------------------------------------------------------------------
-FRAUD_TYPES = ["linked_accounts", "hedge_betting", "identity_fraud", "professionalized_botting"]
-FRAUD_TYPE_WEIGHTS = [0.40, 0.25, 0.20, 0.15]
+FRAUD_TYPES = ["linked_accounts", "hedge_betting", "identity_fraud", "professionalized_botting", "live_casino_advantage"]
+FRAUD_TYPE_WEIGHTS = [0.35, 0.22, 0.18, 0.13, 0.12]
 
 FRAUD_RING_SIZE_RANGE = (2, 5)  # players per ring (linked_accounts and hedge_betting)
 
@@ -192,3 +192,22 @@ BOTTING_STAKE_VALUES = [10.0, 15.0, 20.0]  # small fixed set the bot cycles thro
 BOTTING_WIN_RATE_BOOST = 0.25           # extra win probability on top of the fair (1-margin) baseline -- the exploited edge
 BOTTING_OVERWRITE_FRACTION_RANGE = (0.40, 0.70)  # fraction of the player's OWN bets overwritten -- scales with their history, instead of a fixed count that dilutes differently per player
 BOTTING_MIN_BETS_TO_OVERWRITE = 10      # floor so a player with very little history still gets a meaningful mechanical run
+
+# ---------------------------------------------------------------
+# Part 21 -- Live Casino advantage play
+# Boosts WIN FREQUENCY, not just payout size, for the fraud mechanism.
+# Boosting only payout size (first design) inherited the same
+# zero-inflated heavy-tailed variance as organic play -- a player's
+# live_casino_rtp_observed has high variance with only ~25 winning
+# rounds to average over regardless of how big those wins are. More
+# frequent, moderately-sized wins converge to a stable ratio much
+# faster (law of large numbers) than rare, huge ones. This is also
+# a more faithful model of the real mechanism: a player exploiting
+# transmission delay or dealer collusion wins MORE OFTEN, not just
+# bigger amounts occasionally.
+# ---------------------------------------------------------------
+LIVE_CASINO_WIN_RATE_BOOST = 0.25  # baseline CASINO_WIN_RATE=0.25 -> boosted 0.50
+LIVE_CASINO_TARGET_RTP = 1.15  # target average payout ratio for overwritten rounds
+LIVE_CASINO_OVERWRITE_FRACTION_RANGE = (0.40, 0.70)  # unchanged, still a fraction of own history
+LIVE_CASINO_MIN_ROUNDS_TO_OVERWRITE = 10  # unchanged
+LIVE_CASINO_STAKE_BOOST_ON_WIN = 1.6  # stake multiplier applied ONLY to rounds that resolve as wins within the overwritten subset -- models bet-spread behavior (betting bigger specifically when the advantage is active)

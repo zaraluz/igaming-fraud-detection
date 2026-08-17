@@ -83,10 +83,12 @@ FLAG_COLUMNS = [
     "ip_anomaly",
     "cpf_mismatch",
     "botting_pattern",
-    "hedge_betting_pattern",
     "hedge_betting_rings",
+    "live_casino_advantage",
 ]
-
+# hedge_betting_pattern removed 2026-08-16 -- dropped from risk_score
+# in risk_rules.py (see Notion Log de decisões) after
+# check_hedge_pattern_redundancy() confirmed zero unique recall.
 
 def compute_error_analysis(labeled: pd.DataFrame) -> pd.DataFrame:
     """
@@ -106,6 +108,18 @@ def compute_error_analysis(labeled: pd.DataFrame) -> pd.DataFrame:
     false_positives["num_flags_triggered"] = false_positives[FLAG_COLUMNS].sum(axis=1)
 
     return false_positives[["player_id", "num_flags_triggered", "triggered_flags"] + FLAG_COLUMNS]
+
+def check_hedge_pattern_redundancy(labeled: pd.DataFrame) -> None:
+    """
+    Does hedge_betting_pattern ever catch a true hedge_betting player
+    that hedge_betting_rings misses? If not, the individual pattern
+    flag is pure false-positive cost with zero unique recall.
+    """
+    hedge_fraud = labeled[labeled["fraud_type"] == "hedge_betting"]
+    unique_to_pattern = hedge_fraud[
+        hedge_fraud["hedge_betting_pattern"] & ~hedge_fraud["hedge_betting_rings"]
+    ]
+    print(f"hedge_betting players caught ONLY by the individual pattern flag: {len(unique_to_pattern)}")
 
 def compute_summary_metrics(labeled: pd.DataFrame) -> dict:
     high_risk = labeled["risk_category"] == "High Risk"
@@ -174,6 +188,12 @@ if __name__ == "__main__":
     print(f"\nFalse positives: {len(errors)}")
     print("\nWhich flag triggered each false positive (count):")
     print(errors[FLAG_COLUMNS].sum().sort_values(ascending=False))
+
+    # check_hedge_pattern_redundancy(labeled) -- investigation complete
+    # (2026-08-16): confirmed 0 unique recall, hedge_betting_pattern
+    # was removed from compute_risk_score() in risk_rules.py as a
+    # result. Function stays defined above as the documented method,
+    # not called here since labeled no longer carries that column.
 
     summary = compute_summary_metrics(labeled)
     write_outputs(labeled, confusion, errors, summary)

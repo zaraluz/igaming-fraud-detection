@@ -55,6 +55,10 @@ select
     coalesce(features_casino.distinct_providers, 0) as distinct_providers,
     coalesce(features_casino.total_casino_stake, 0) as total_casino_stake,
     coalesce(features_casino.casino_rtp_observed, 0) as casino_rtp_observed,
+    coalesce(features_casino.total_live_casino_rounds, 0) as total_live_casino_rounds,
+    coalesce(features_casino.live_casino_rtp_observed, 0) as live_casino_rtp_observed,
+    coalesce(features_casino.live_casino_win_rate, 0) as live_casino_win_rate,
+    coalesce(features_casino.live_casino_stake_win_loss_ratio, 1.0) as live_casino_stake_win_loss_ratio,
 
     -- features_compliance (is_self_excluded/kyc_status are passthrough
     -- attributes, always present -- no coalesce needed)

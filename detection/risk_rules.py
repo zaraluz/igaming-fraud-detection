@@ -165,6 +165,54 @@ def flag_hedge_betting_rings(bets_df: pd.DataFrame, player_ids: pd.Series) -> pd
     return player_ids.isin(flagged_ids)
 
 
+LIVE_CASINO_Z_THRESHOLD = 2.5
+LIVE_CASINO_STAKE_RATIO_PERCENTILE = 0.75  # calibrated via grid search against ground truth (evaluation/scratch_grid.py, 2026-08-16) -- stable across 0.70-0.80 (same recall/FP throughout), 0.75 chosen as the middle of that stable plateau, not an edge
+MIN_LIVE_CASINO_ROUNDS_FOR_FLAG = 5
+
+
+def flag_live_casino_advantage(player_features: pd.DataFrame) -> pd.Series:
+    """
+    Flags players who show BOTH signals of the mechanism at once --
+    win rate significantly above baseline (proportion z-test,
+    Yates-corrected, weighted by each player's own sample size) AND
+    stake elevated specifically on winning rounds (top quartile of
+    live_casino_stake_win_loss_ratio, calibrated via grid search --
+    see LIVE_CASINO_STAKE_RATIO_PERCENTILE) -- not either alone. Same
+    principle as flag_botting_pattern(): a single signal is noisy
+    even well-calibrated, but the intersection of two correlated,
+    mechanism-grounded signals is rare enough by chance to separate
+    cleanly. Requiring both instead of one is the direct fix for the
+    fact this rule used to be the single most expensive flag in the
+    project (42 false positives on the first version) -- the
+    correlated second axis was missing, not just a wrong threshold.
+
+    Returns
+    -------
+    pd.Series of bool, indexed like player_features.
+    """
+    eligible = player_features["total_live_casino_rounds"] >= MIN_LIVE_CASINO_ROUNDS_FOR_FLAG
+
+    total_rounds = player_features.loc[eligible, "total_live_casino_rounds"].sum()
+    total_wins = (
+        player_features.loc[eligible, "live_casino_win_rate"]
+        * player_features.loc[eligible, "total_live_casino_rounds"]
+    ).sum()
+    p0 = total_wins / total_rounds
+
+    n = player_features["total_live_casino_rounds"]
+    p_hat = player_features["live_casino_win_rate"]
+    standard_error = np.sqrt(p0 * (1 - p0) / n.replace(0, np.nan))
+    z_score = ((p_hat - p0).abs() - 1 / (2 * n)) / standard_error
+    win_rate_flag = eligible & (p_hat > p0) & (z_score >= LIVE_CASINO_Z_THRESHOLD)
+
+    stake_ratio_threshold = player_features.loc[eligible, "live_casino_stake_win_loss_ratio"].quantile(
+        LIVE_CASINO_STAKE_RATIO_PERCENTILE
+    )
+    stake_ratio_flag = eligible & (player_features["live_casino_stake_win_loss_ratio"] >= stake_ratio_threshold)
+
+    return win_rate_flag & stake_ratio_flag
+
+
 def compute_risk_score(player_features: pd.DataFrame, bets_df: pd.DataFrame) -> pd.DataFrame:
     """
     Combines the 6 independent rule-based flags into risk_score
@@ -176,6 +224,14 @@ def compute_risk_score(player_features: pd.DataFrame, bets_df: pd.DataFrame) -> 
     basis -- same principle as the risk_category decision from the
     start of the project. risk_score stays as a secondary priority
     signal for triage within "High Risk".
+
+    hedge_betting_pattern (the individual signal) was dropped from
+    this score on 2026-08-16 after check_hedge_pattern_redundancy()
+    (evaluation/evaluate.py) confirmed 0 hedge_betting players were
+    caught by it that hedge_betting_rings didn't already catch --
+    pure false-positive cost (7 of 21 false positives) with zero
+    unique recall. The function itself stays defined in this module,
+    unused here, as the documented history of that investigation.
 
     bets_df is needed (not just player_features) because
     flag_hedge_betting_rings() is relational -- it groups across
@@ -190,13 +246,13 @@ def compute_risk_score(player_features: pd.DataFrame, bets_df: pd.DataFrame) -> 
     device_flag = flag_device_anomaly(player_features)
     cpf_flag = flag_cpf_mismatch(player_features)
     botting_flag = flag_botting_pattern(player_features)
-    hedge_pattern_flag = flag_hedge_betting_pattern(player_features)
     hedge_rings_flag = flag_hedge_betting_rings(bets_df, player_features["player_id"])
     ip_flag = flag_ip_anomaly(player_features)
+    live_casino_flag = flag_live_casino_advantage(player_features)
 
     risk_score = (
         device_flag.astype(int) + cpf_flag.astype(int) + botting_flag.astype(int)
-        + hedge_pattern_flag.astype(int) + hedge_rings_flag.astype(int) + ip_flag.astype(int)
+        + hedge_rings_flag.astype(int) + ip_flag.astype(int) + live_casino_flag.astype(int)
     )
     risk_category = pd.Series(
         np.where(risk_score > 0, "High Risk", "Low Risk"), index=player_features.index
@@ -208,8 +264,8 @@ def compute_risk_score(player_features: pd.DataFrame, bets_df: pd.DataFrame) -> 
         "ip_anomaly": ip_flag,
         "cpf_mismatch": cpf_flag,
         "botting_pattern": botting_flag,
-        "hedge_betting_pattern": hedge_pattern_flag,
         "hedge_betting_rings": hedge_rings_flag,
+        "live_casino_advantage": live_casino_flag,
         "risk_score": risk_score,
         "risk_category": risk_category,
     })
@@ -245,7 +301,7 @@ if __name__ == "__main__":
     labeled = risk_df.merge(player_features[["player_id", "fraud_type", "is_fraud"]], on="player_id")
     high_risk = labeled["risk_category"] == "High Risk"
 
-    for fraud_type in ["linked_accounts", "hedge_betting", "identity_fraud", "professionalized_botting"]:
+    for fraud_type in ["linked_accounts", "hedge_betting", "identity_fraud", "professionalized_botting", "live_casino_advantage"]:
         type_mask = labeled["fraud_type"] == fraud_type
         print(
             f"{fraud_type} -- recall: {high_risk[type_mask].mean():.3f} "
@@ -254,10 +310,15 @@ if __name__ == "__main__":
 
     # Individual vs. relational comparison for hedge_betting specifically --
     # shows how much the group-level signal improves over the weak
-    # individual one (see Notion Log de decisões).
+    # individual one (see Notion Log de decisoes). hedge_betting_pattern
+    # was dropped from risk_score on 2026-08-16 (zero unique recall,
+    # confirmed by check_hedge_pattern_redundancy() in evaluate.py) --
+    # computed directly here, not from risk_df, purely to keep this
+    # historical comparison visible.
+    hedge_pattern_flag = flag_hedge_betting_pattern(player_features)
     hedge_mask = labeled["fraud_type"] == "hedge_betting"
     print(
-        "\nhedge_betting -- individual pattern recall:", labeled.loc[hedge_mask, "hedge_betting_pattern"].mean(),
+        "\nhedge_betting -- individual pattern recall:", hedge_pattern_flag[hedge_mask].mean(),
         "| relational rings recall:", labeled.loc[hedge_mask, "hedge_betting_rings"].mean()
     )
 
